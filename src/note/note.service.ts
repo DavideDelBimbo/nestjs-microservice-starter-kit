@@ -1,6 +1,7 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { NoteNotFoundException } from '../common/exception/note-not-found.exception';
 import { NoteRequestDTO } from './dto/note-request.dto';
 import { NoteResponseDTO } from './dto/note-response.dto';
 import { NoteEntity } from './entity/note.entity';
@@ -28,11 +29,11 @@ export class NoteService {
    *
    * @param id unique identifier of note to be retrieved.
    * @return corresponding {@link NoteResponseDTO} of retrived note.
-   * @throws NotFoundException if no note exists with specified id.
+   * @throws NoteNotFoundException if no note exists with specified id.
    */
   async getNote(id: number): Promise<NoteResponseDTO> {
     const retrivedNote = await this.repository.findOneBy({ id });
-    if (!retrivedNote) throw new NotFoundException(`Note with id ${id} not found`);
+    if (!retrivedNote) throw new NoteNotFoundException(id);
 
     return this.mapper.toResponse(retrivedNote)!;
   }
@@ -56,11 +57,11 @@ export class NoteService {
    * @param id      unique identifier of note to be updated.
    * @param request {@link NoteRequestDTO} with details of note to be updated.
    * @return corresponding {@link NoteResponseDTO} of updated note.
-   * @throws NotFoundException if no note exists with specified id.
+   * @throws NoteNotFoundException if no note exists with specified id.
    */
   async updateNote(id: number, request: NoteRequestDTO): Promise<NoteResponseDTO> {
     const retrivedNote = await this.repository.findOneBy({ id });
-    if (!retrivedNote) throw new NotFoundException(`Note with id ${id} not found`);
+    if (!retrivedNote) throw new NoteNotFoundException(id);
     retrivedNote.title = request.title;
     retrivedNote.content = request.content;
 
@@ -72,11 +73,11 @@ export class NoteService {
    * Deletes an existing note.
    *
    * @param id unique identifier of note to be deleted.
-   * @throws NotFoundException if no note exists with specified id.
+   * @throws NoteNotFoundException if no note exists with specified id.
    */
   async deleteNote(id: number): Promise<void> {
     const retrivedNote = await this.repository.existsBy({ id });
-    if (!retrivedNote) throw new NotFoundException(`Note with id ${id} not found`);
+    if (!retrivedNote) throw new NoteNotFoundException(id);
 
     await this.repository.delete(id);
   }
