@@ -13,7 +13,7 @@ export class NoteController {
    * @return list of {@link NoteResponseDTO} of all retrieved notes.
    */
   @Get()
-  getNotes(): NoteResponseDTO[] {
+  async getNotes(): Promise<NoteResponseDTO[]> {
     return this.service.getNotes();
   }
 
@@ -25,7 +25,7 @@ export class NoteController {
    *         HTTP 404 status if not found.
    */
   @Get(':id')
-  getNote(@Param('id', ParseIntPipe) id: number): NoteResponseDTO {
+  async getNote(@Param('id', ParseIntPipe) id: number): Promise<NoteResponseDTO> {
     return this.service.getNote(id);
   }
 
@@ -38,7 +38,7 @@ export class NoteController {
    */
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  createNote(@Body() request: NoteRequestDTO): NoteResponseDTO {
+  async createNote(@Body() request: NoteRequestDTO): Promise<NoteResponseDTO> {
     return this.service.createNote(request);
   }
 
@@ -51,7 +51,7 @@ export class NoteController {
    *         HTTP 404 status if not found.
    */
   @Put(':id')
-  updateNote(@Param('id', ParseIntPipe) id: number, @Body() request: NoteRequestDTO): NoteResponseDTO {
+  async updateNote(@Param('id', ParseIntPipe) id: number, @Body() request: NoteRequestDTO): Promise<NoteResponseDTO> {
     return this.service.updateNote(id, request);
   }
 
@@ -64,7 +64,7 @@ export class NoteController {
    */
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  deleteNote(@Param('id', ParseIntPipe) id: number): void {
+  async deleteNote(@Param('id', ParseIntPipe) id: number): Promise<void> {
     return this.service.deleteNote(id);
   }
 }

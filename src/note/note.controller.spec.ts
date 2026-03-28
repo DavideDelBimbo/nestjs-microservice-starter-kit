@@ -8,7 +8,18 @@ describe('NoteController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [NoteController],
-      providers: [NoteService],
+      providers: [
+        {
+          provide: NoteService,
+          useValue: {
+            getNotes: jest.fn(),
+            getNote: jest.fn(),
+            createNote: jest.fn(),
+            updateNote: jest.fn(),
+            deleteNote: jest.fn(),
+          },
+        },
+      ],
     }).compile();
 
     controller = module.get<NoteController>(NoteController);

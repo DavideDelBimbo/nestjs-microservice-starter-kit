@@ -1,19 +1,26 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
 import { NoteRequestDTO } from './dto/note-request.dto';
 import { NoteResponseDTO } from './dto/note-response.dto';
+import { NoteEntity } from './entity/note.entity';
+import { NoteMapper } from './note.mapper';
 
 @Injectable()
 export class NoteService {
-  private notes: NoteResponseDTO[] = [];
-  private nextId = 1;
+  constructor(
+    @InjectRepository(NoteEntity) private readonly repository: Repository<NoteEntity>,
+    private readonly mapper: NoteMapper,
+  ) {}
 
   /**
    * Retrieve all saved notes.
    *
    * @return corresponding list of {@link NoteResponseDTO} of all retrieved notes.
    */
-  getNotes(): NoteResponseDTO[] {
-    return this.notes;
+  async getNotes(): Promise<NoteResponseDTO[]> {
+    const retrievedNotes = await this.repository.find();
+    return retrievedNotes.map((retrivedNote) => this.mapper.toResponse(retrivedNote)!);
   }
 
   /**
@@ -23,11 +30,11 @@ export class NoteService {
    * @return corresponding {@link NoteResponseDTO} of retrived note.
    * @throws NotFoundException if no note exists with specified id.
    */
-  getNote(id: number): NoteResponseDTO {
-    const retrivedNote = this.notes.find((note) => note.id === id);
+  async getNote(id: number): Promise<NoteResponseDTO> {
+    const retrivedNote = await this.repository.findOneBy({ id });
     if (!retrivedNote) throw new NotFoundException(`Note with id ${id} not found`);
 
-    return retrivedNote;
+    return this.mapper.toResponse(retrivedNote)!;
   }
 
   /**
@@ -36,11 +43,11 @@ export class NoteService {
    * @param request {@link NoteRequestDTO} with details of note to be created.
    * @return corresponding {@link NoteResponseDTO} of created (generated id).
    */
-  createNote(request: NoteRequestDTO): NoteResponseDTO {
-    const createdNote: NoteResponseDTO = { id: this.nextId++, ...request };
-    this.notes.push(createdNote);
+  async createNote(request: NoteRequestDTO): Promise<NoteResponseDTO> {
+    const noteEntity = this.mapper.toEntity(request);
+    const createdNote = await this.repository.save(noteEntity!);
 
-    return createdNote;
+    return this.mapper.toResponse(createdNote)!;
   }
 
   /**
@@ -51,13 +58,14 @@ export class NoteService {
    * @return corresponding {@link NoteResponseDTO} of updated note.
    * @throws NotFoundException if no note exists with specified id.
    */
-  updateNote(id: number, request: NoteRequestDTO): NoteResponseDTO {
-    const retrivedNote = this.notes.find((note) => note.id === id);
+  async updateNote(id: number, request: NoteRequestDTO): Promise<NoteResponseDTO> {
+    const retrivedNote = await this.repository.findOneBy({ id });
     if (!retrivedNote) throw new NotFoundException(`Note with id ${id} not found`);
     retrivedNote.title = request.title;
     retrivedNote.content = request.content;
 
-    return retrivedNote;
+    const updatedNote = await this.repository.save(retrivedNote);
+    return this.mapper.toResponse(updatedNote)!;
   }
 
   /**
@@ -66,11 +74,10 @@ export class NoteService {
    * @param id unique identifier of note to be deleted.
    * @throws NotFoundException if no note exists with specified id.
    */
-  deleteNote(id: number): void {
-    const note = this.notes.find((note) => note.id === id);
-    if (!note) throw new NotFoundException(`Note with id ${id} not found`);
+  async deleteNote(id: number): Promise<void> {
+    const retrivedNote = await this.repository.existsBy({ id });
+    if (!retrivedNote) throw new NotFoundException(`Note with id ${id} not found`);
 
-    const noteIndex = this.notes.indexOf(note);
-    this.notes.splice(noteIndex, 1);
+    await this.repository.delete(id);
   }
 }
