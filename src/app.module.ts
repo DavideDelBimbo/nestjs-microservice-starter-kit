@@ -3,6 +3,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule, TypeOrmModuleOptions } from '@nestjs/typeorm';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { HealthModule } from './health/health.module';
 import { NoteModule } from './note/note.module';
 
 const createPostgresConfiguration = (configService: ConfigService): TypeOrmModuleOptions => ({
@@ -41,6 +42,7 @@ const createDatabaseConfiguration = (configService: ConfigService): TypeOrmModul
     ConfigModule.forRoot({ isGlobal: true, expandVariables: true, envFilePath: [`.env`, `config/.env.${process.env.NODE_ENV}`] }),
     TypeOrmModule.forRootAsync({ inject: [ConfigService], useFactory: createDatabaseConfiguration }),
     NoteModule,
+    HealthModule,
   ],
 })
 export class AppModule {}
